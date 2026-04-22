@@ -1,0 +1,87 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+from sklearn.metrics import accuracy_score
+
+df = pd.read_csv("/content/heart.csv")
+
+#EDA
+
+print("First 5 rows:\n", df.head())
+print(df.info())
+print("\nMissing Values:\n", df.isnull().sum())
+
+
+X = df.drop('target', axis=1)
+y = df['target']
+
+X = pd.get_dummies(X, drop_first=True)
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+
+svm_linear = SVC(kernel='linear')
+svm_linear.fit(X_train, y_train)
+
+y_pred_linear = svm_linear.predict(X_test)
+acc_linear = accuracy_score(y_test, y_pred_linear)
+
+svm_rbf = SVC(kernel='rbf')
+svm_rbf.fit(X_train, y_train)
+
+y_pred_rbf = svm_rbf.predict(X_test)
+acc_rbf = accuracy_score(y_test, y_pred_rbf)
+
+print("\nLinear Kernel Accuracy :", acc_linear)
+print("RBF Kernel Accuracy    :", acc_rbf)
+
+
+X_vis = df[['age','chol']]
+y_vis = df['target']
+
+scaler_vis = StandardScaler()
+X_vis_scaled = scaler_vis.fit_transform(X_vis)
+
+svm_vis = SVC(kernel='linear')
+svm_vis.fit(X_vis_scaled, y_vis)
+
+plt.figure(figsize=(8,6))
+
+plt.scatter(X_vis_scaled[:,0], X_vis_scaled[:,1], c=y_vis)
+
+ax = plt.gca()
+xlim = ax.get_xlim()
+ylim = ax.get_ylim()
+
+xx = np.linspace(xlim[0], xlim[1], 100)
+yy = np.linspace(ylim[0], ylim[1], 100)
+YY, XX = np.meshgrid(yy, xx)
+
+xy = np.vstack([XX.ravel(), YY.ravel()]).T
+Z = svm_vis.decision_function(xy).reshape(XX.shape)
+
+ax.contour(XX, YY, Z, levels=[-1,0,1])
+
+ax.scatter(
+    svm_vis.support_vectors_[:,0],
+    svm_vis.support_vectors_[:,1],
+    s=100,
+    facecolors='none'
+)
+
+plt.xlabel("Age (scaled)")
+plt.ylabel("Cholesterol (scaled)")
+plt.title("Proper SVM Hyperplane with Margins (2D)")
+plt.show()
+

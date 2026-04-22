@@ -1,0 +1,51 @@
+import pandas as pd
+import numpy as np
+
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import accuracy_score, classification_report
+from sklearn import tree
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+
+df = pd.read_csv("heart.csv")
+
+print("\nMissing Values:")
+print(df.isnull().sum())
+print("\nTarget Value Counts:")
+print(df["target"].value_counts())
+
+
+df_encoded = df.copy()
+
+print("\nEncoding Step Completed (Data already numeric)")
+
+X = df_encoded.drop("target", axis=1)
+y = df_encoded["target"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+
+model = DecisionTreeClassifier(max_depth=3, random_state=42)
+model.fit(X_train, y_train)
+
+y_pred = model.predict(X_test)
+
+print("Accuracy:", accuracy_score(y_test, y_pred))
+print(classification_report(y_test, y_pred))
+
+
+plt.figure(figsize=(12,8))
+
+tree.plot_tree(
+    model,
+    filled=True,
+    feature_names=X.columns,
+    class_names=True
+)
+
+plt.show()
